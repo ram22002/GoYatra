@@ -1,13 +1,8 @@
+const axios = require("axios");
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 
-// Ensure the API key is available
-if (!process.env.GOOGLE_API_KEY) {
-  console.error("Error: GOOGLE_API_KEY is not set in the environment variables.");
-  throw new Error("Missing GOOGLE_API_KEY");
-}
-
-// Initialize the Google Generative AI client
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY);
+const geminiApiKey = (process.env.GOOGLE_GEMINI_AI_API_KEY || process.env.GOOGLE_API_KEY || "").trim();
+const genAI = geminiApiKey ? new GoogleGenerativeAI(geminiApiKey) : null;
 
 // Use the correct model
 const GEMINI_MODEL = "gemini-1.5-flash";
@@ -18,13 +13,31 @@ const GEMINI_MODEL = "gemini-1.5-flash";
  * @param {string} message - The user's query
  * @returns {Promise<string>} - The chatbot's response
  */
+function localSupportFallback(message) {
+  const q = message.toLowerCase();
+  if (q.includes("flight")) {
+    return "Flight booking is currently under development, so it's not available yet. You can plan full itineraries and browse hotel options in GoYatra!";
+  }
+  if (q.includes("password") || q.includes("reset")) {
+    return "To reset your password, please contact our support team at support@goyatra.com or use your account menu.";
+  }
+  if (q.includes("refund") || q.includes("cancel") || q.includes("payment")) {
+    return "Refunds typically take 5–7 business days to process depending on your payment provider. You can manage bookings in your profile section.";
+  }
+  if (q.includes("weather")) {
+    return "Live weather details are shown directly inside your generated Itinerary page!";
+  }
+  if (q.includes("hotel") || q.includes("trip") || q.includes("plan")) {
+    return "Head to Travel Preferences to generate a custom day-by-day itinerary with hotel options for your destination.";
+  }
+  return "I'm your GoYatra travel support assistant! Feel free to ask about trip planning, hotels, weather, payments, or cancellations.";
+}
+
 async function chatWithGemini(message) {
   try {
     if (!message || typeof message !== "string" || !message.trim()) {
       throw new Error("Invalid input message. It must be a non-empty string.");
     }
-
-    const model = genAI.getGenerativeModel({ model: GEMINI_MODEL });
 
     // System instructions with custom GoYatra details
     const prompt = [
@@ -63,14 +76,24 @@ Now respond to the user’s query:
       },
     ];
 
-    const result = await model.generateContent({ contents: prompt });
+    let responseText;
+    if (!geminiApiKey) {
+      return localSupportFallback(message);
+    }
+    if (geminiApiKey.startsWith("AQ.")) {
+      const url = `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+      const { data } = await axios.post(url, { contents: prompt });
+      responseText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    } else {
+      const model = genAI.getGenerativeModel({ model: GEMINI_MODEL });
+      const result = await model.generateContent({ contents: prompt });
+      responseText = result.response.candidates?.[0]?.content?.parts?.[0]?.text;
+    }
 
-    const responseText = result.response.candidates?.[0]?.content?.parts?.[0]?.text;
-
-    return responseText || "I'm here to help with your travel plans! Can you clarify your request?";
+    return responseText || localSupportFallback(message);
   } catch (error) {
-    console.error("Gemini error:", error.message || error);
-    return "Sorry, I'm unable to respond right now. Please try again later.";
+    console.warn("Gemini chat unavailable, using local fallback:", error.message || error);
+    return localSupportFallback(message);
   }
 }
 

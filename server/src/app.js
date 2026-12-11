@@ -1,4 +1,5 @@
 
+const mongoose = require("mongoose");
 const express = require("express");
 const app = express();
 const cors = require("cors");
@@ -41,6 +42,16 @@ app.options('*', cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+
+// Fail fast if MongoDB is not connected instead of buffering for 10s
+app.use("/api", (req, res, next) => {
+  if (mongoose.connection.readyState !== 1) {
+    return res.status(503).json({
+      message: "Database not connected. Please check your MongoDB connection.",
+    });
+  }
+  next();
+});
 
 // Apply authentication middleware to all protected routes
 app.use("/api/user", customAuthMiddleware, userRoutes);
