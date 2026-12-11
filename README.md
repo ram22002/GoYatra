@@ -1,14 +1,10 @@
----
-
-
 # GoYatra
 
-**GoYatra** is a full-stack travel planning application designed to streamline the process of discovering, organizing, and booking travel experiences. Built with modern web technologies, GoYatra offers users an intuitive interface to explore destinations, manage itineraries, and make reservations seamlessly.
+**GoYatra** is a full-stack AI-powered travel planning application designed to streamline discovering, organizing, and managing travel experiences. Built with React, Vite, Node.js, Express, MongoDB, and Google Gemini AI, GoYatra lets users generate personalized itineraries, check trip weather, view trip history, and chat in real time.
 
 ## 🌐 Live Demo
 
-👉 [GoYatra-Live-Privew](https://go-yatra-uyqb.vercel.app/)
-
+👉 [GoYatra Live Preview](https://go-yatra-uyqb.vercel.app/)
 
 ## 📁 Project Structure
 
@@ -16,53 +12,58 @@ The project follows a monorepo architecture, separating the frontend and backend
 
 ```
 GoYatra/
-├── client/   # Frontend application (React)
-└── server/   # Backend application (Node.js/Express)
+├── client/       # Frontend application (React + Vite)
+├── server/       # Backend application (Node.js + Express + Socket.IO)
+└── vercel.json   # Vercel SPA rewrite configuration
 ```
 
 ## 🚀 Features
 
-* **User Authentication**: Secure login and registration system.
-* **Destination Browsing**: Explore various travel destinations with detailed information.
-* **Itinerary Management**: Create and customize travel plans.
-* **Booking System**: Reserve accommodations and activities.
-* **Responsive Design**: Optimized for desktops, tablets, and mobile devices.
-* **API Integration**: Fetch real-time data for destinations, weather, and more.
+* **User Authentication**: Secure sign-in and sign-up powered by Clerk.
+* **AI Itinerary Generation**: Generate customized travel plans using Google Gemini AI based on travel preferences.
+* **Trip Management & History**: View generated trip plans and browse past trips.
+* **Destination Autocomplete & Weather**: Search destinations with Google Places Autocomplete and check trip weather forecasts.
+* **Real-Time Chat**: Live messaging powered by Socket.IO with Clerk token authentication.
+* **Themeable & Responsive UI**: Built with Tailwind CSS, DaisyUI, and smooth animations for desktop and mobile devices.
 
 ## 🛠️ Tech Stack
 
 ### Frontend
 
-* **React**: Component-based UI development.
-* **React Router**: Client-side routing.
-* **Context API**: Lightweight state management..
+* **React (v18) & Vite**: Component-based UI and fast development/build tooling.
+* **React Router (v7)**: Client-side routing.
+* **Clerk (`@clerk/clerk-react`)**: Authentication and user session management.
+* **Context API**: Theme state management.
 * **Axios**: HTTP client for API requests.
-* **Bootstrap/Tailwind CSS**: Responsive design and styling.
+* **Tailwind CSS (v4), DaisyUI & Material Tailwind**: Styling and UI components.
+* **Framer Motion & GSAP**: UI animations.
+* **Google Generative AI & Google Places Autocomplete**: AI integration and location search.
 
 ### Backend
 
-* **Node.js**: JavaScript runtime environment.
-* **Express.js**: Web framework for Node.js.
-* **Gemini AI**: Integrated AI-powered chatbot for support and itinerary.
-* **MongoDB**: NoSQL database for storing user and travel data.
-* **Mongoose**: ODM for MongoDB.
-* **JWT**: JSON Web Tokens for authentication.
-* **bcrypt**: Password hashing.
+* **Node.js & Express.js**: Runtime and REST API framework.
+* **Socket.IO**: Real-time WebSocket communication.
+* **Google Generative AI (`@google/generative-ai`)**: AI-powered itinerary generation.
+* **Clerk SDK (`@clerk/clerk-sdk-node`)**: Server-side token verification.
+* **MongoDB & Mongoose**: NoSQL database and ODM for storing user and trip data.
+* **JWT & bcrypt/bcryptjs**: Token and password utilities.
 
 ## 🧑‍💻 Getting Started
 
 ### Prerequisites
 
-* **Node.js** (v14 or above)
+* **Node.js** (v18 or above recommended)
 * **npm** or **yarn**
-* **MongoDB** instance (local or cloud-based)
+* **MongoDB** instance (local or MongoDB Atlas)
+* **Clerk** account and API keys
+* **Google Gemini API** key
 
 ### Installation
 
 1. **Clone the repository:**
 
    ```bash
-   git clone https://github.com/Adit122022/GoYatra.git
+   git clone https://github.com/ram22002/GoYatra.git
    cd GoYatra
    ```
 
@@ -75,15 +76,22 @@ GoYatra/
 
    * Create a `.env` file in the `server` directory with the following variables:
 
-     ```
+     ```env
      PORT=5000
-     MONGO_URI=your_mongodb_connection_string
-     JWT_SECRET=your_jwt_secret
+     MONGO_URL=your_mongodb_connection_string
+     CORS_URI=http://localhost:5173
+     CLERK_SECRET_KEY=your_clerk_secret_key
+     GOOGLE_API_KEY=your_google_api_key
+     GOOGLE_GEMINI_AI_API_KEY=your_gemini_api_key
      ```
 
    * Start the backend server:
 
      ```bash
+     # Development (with nodemon)
+     npm run dev
+
+     # Production
      npm start
      ```
 
@@ -94,41 +102,55 @@ GoYatra/
    npm install
    ```
 
+   * Create a `.env` file in the `client` directory with the following variables:
+
+     ```env
+     VITE_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
+     VITE_WEATHER_API_KEY=your_weather_api_key
+     ```
+
    * Start the frontend development server:
 
      ```bash
-     npm start
+     npm run dev
      ```
 
-   * The application will be accessible at `http://localhost:3000`.
+   * The application will be accessible at `http://localhost:5173`.
 
 ## 📦 Deployment
 
 To deploy GoYatra:
 
-1. **Frontend**: Build the React application.
+1. **Frontend**: Build the Vite React application.
 
    ```bash
    cd client
    npm run build
    ```
 
-   * Deploy the `build` folder to a static hosting service like **Netlify**, **Vercel**, or **GitHub Pages**.
+   * Deploy the `dist` folder to a static hosting service like **Vercel** (configured via `vercel.json`), **Netlify**, or **GitHub Pages**.
+   * Configure the `VITE_*` environment variables on your hosting platform.
 
-2. **Backend**: Deploy the Express server to a platform like **Heroku**, **Render**, or **DigitalOcean**.
+2. **Backend**: Deploy the Express server to a platform like **Render**, **Railway**, or **DigitalOcean**.
 
-   * Ensure environment variables are correctly set on the hosting platform.
+   * Ensure all required `server/.env` environment variables (including `CORS_URI` pointing to your deployed frontend URL) are set on the hosting platform.
 
-## 🧪 Testing
+## 🧪 Linting & Testing
 
-*Testing scripts and instructions will be added in future updates.*
+* **Frontend Linting**:
+
+  ```bash
+  cd client
+  npm run lint
+  ```
+
+*Automated unit/integration test scripts are not yet configured and will be added in future updates.*
 
 ## 🤝 Contributing
 
 Contributions are welcome! To contribute:
 
 1. Fork the repository.
-
 2. Create a new branch:
 
    ```bash
@@ -149,7 +171,7 @@ Contributions are welcome! To contribute:
 
 5. Open a pull request.
 
-Please ensure your code adheres to the project's coding standards and includes relevant tests.
+Please ensure your code adheres to the project's coding standards and passes linting checks.
 
 ## 📄 License
 
@@ -159,4 +181,4 @@ This project is licensed under the [MIT License](LICENSE).
 
 For any inquiries or feedback:
 
-* **GitHub**: [Adit122022](https://github.com/Adit122022)
+* **GitHub**: [ram22002](https://github.com/ram22002)
