@@ -2,7 +2,7 @@ import React from "react";
 import { motion } from "framer-motion";
 import { ExternalLink, X } from "lucide-react";
 
-const BookingAlert = ({ onConfirm, onCancel }) => {
+const BookingAlert = ({ bookingUrl, onConfirm, onCancel }) => {
     return (
         <motion.div
             initial={{ opacity: 0 }}
@@ -29,9 +29,15 @@ const BookingAlert = ({ onConfirm, onCancel }) => {
                     Please double check the location on the booking page before proceeding.
                 </p>
                 <div className="flex justify-end gap-4">
-                    <button onClick={onConfirm} className="btn btn-primary">
+                    <a
+                        href={bookingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={onConfirm}
+                        className="btn btn-primary"
+                    >
                         Continue to Booking
-                    </button>
+                    </a>
                     <button onClick={onCancel} className="btn btn-ghost">
                         Cancel
                     </button>

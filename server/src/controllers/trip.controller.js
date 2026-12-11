@@ -85,8 +85,9 @@ module.exports.createTrip = async (req, res) => {
     res.status(200).json({ trip });
 
   } catch (error) {
-    console.error("--- [CREATE TRIP FAILED] ---", error);
-    res.status(500).json({ message: `Failed to generate trip: ${error.message}` });
+    const apiMessage = error.response?.data?.error?.message || error.message;
+    console.error("--- [CREATE TRIP FAILED] ---", error.response?.data || error);
+    res.status(500).json({ message: `Failed to generate trip: ${apiMessage}` });
   }
 };
 

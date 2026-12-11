@@ -25,9 +25,6 @@ const TripPlanDisplay = () => {
   };
 
   const confirmBooking = () => {
-    if (bookingUrl) {
-      window.open(bookingUrl, "_blank");
-    }
     setShowBookingAlert(false);
     setBookingUrl(null);
   };
@@ -330,7 +327,8 @@ const TripPlanDisplay = () => {
                 className="inline-flex items-center gap-2 w-fit bg-purple-600 hover:bg-purple-700 text-white font-medium text-sm px-4 py-2 rounded-lg transition duration-300"
                 onClick={(e) => {
                   e.preventDefault();
-                  handleBookingClick(`https://www.booking.com/searchresults.en-gb.html?ss=${tripDetails?.location}`);
+                  const loc = encodeURIComponent(tripDetails?.location || "");
+                  handleBookingClick(`https://www.booking.com/searchresults.en-gb.html?ss=${loc}`);
                 }}
               >
                 Find Hotels
@@ -500,7 +498,11 @@ const TripPlanDisplay = () => {
         </section>
       </div>
       {showBookingAlert && (
-        <BookingAlert onConfirm={confirmBooking} onCancel={cancelBooking} />
+        <BookingAlert
+          bookingUrl={bookingUrl}
+          onConfirm={confirmBooking}
+          onCancel={cancelBooking}
+        />
       )}
     </div>
   );

@@ -2,16 +2,17 @@ import { useState, useEffect, useContext } from "react";
 import { motion } from "framer-motion";
 import { Plane, User, Heart, Users, Group , PiggyBank, Wallet, Gem, MapPin, Calendar, Globe, Search, ChevronRight } from "lucide-react";
 import Loader from "../components/Other/Loader";
-import GooglePlacesAutocomplete from "react-google-places-autocomplete";
 import TiltedCard from "../components/ui/ReactBIt/TiltedCard";
 import { useNavigate } from "react-router-dom";
 import { PlanContext } from "../components/context/TripContext";
 import useAxios from "../components/Axios/axios";
 import { useAuth } from "@clerk/clerk-react";
-const API_KEY = import.meta.env.VITE_GOOGLE_API_KEY;
 
 export default function EnhancedTravelForm() {
   const [destination, setDestination] = useState("");
+  const [destinationInput, setDestinationInput] = useState("");
+  const [suggestions, setSuggestions] = useState([]);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [days, setDays] = useState("");
   const [budget, setBudget] = useState("");
   const [travelGroup, setTravelGroup] = useState("");
@@ -22,6 +23,49 @@ export default function EnhancedTravelForm() {
   const axiosInstance = useAxios();
 
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const query = destinationInput.trim();
+    if (!query || query.length < 2) {
+      setSuggestions([]);
+      setLoadingSuggestions(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    let timeoutId;
+    const debounceTimer = setTimeout(async () => {
+      setLoadingSuggestions(true);
+      timeoutId = setTimeout(() => controller.abort(), 5000);
+      try {
+        const res = await fetch(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=6&language=en&format=json`,
+          { signal: controller.signal }
+        );
+        if (!res.ok) throw new Error(`Geocoding error: ${res.status}`);
+        const data = await res.json();
+        const results = (data?.results || []).map((r) => {
+          const parts = [r.name, r.admin1, r.country].filter(Boolean);
+          const label = parts.join(", ");
+          return { label, value: { description: label, ...r } };
+        });
+        setSuggestions(results);
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          setSuggestions([]);
+        }
+      } finally {
+        clearTimeout(timeoutId);
+        setLoadingSuggestions(false);
+      }
+    }, 300);
+
+    return () => {
+      clearTimeout(debounceTimer);
+      clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [destinationInput]);
 
   const SelectBudgetOptions = [
     {
@@ -141,7 +185,7 @@ export default function EnhancedTravelForm() {
       const response = await axiosInstance.post(
         "tripplan/createtrip",
         {
-          destination: destination?.label,
+          destination: destination?.label || (typeof destination === "string" ? destination : ""),
           days,
           budget,
           travelGroup,
@@ -201,60 +245,6 @@ export default function EnhancedTravelForm() {
     duration: 0.5,
   };
 
-
-  //  custom styles for the  google
-  const customStyles = {
-    control: (provided) => ({
-      ...provided,
-      backgroundColor: "transparent",
-      border: "none", // Light border color
-      boxShadow: "none",
-      width: "100%",
-      minHeight: "3rem",
-      borderRadius: "0.5rem",
-      "&:hover": {
-        borderColor: "#3b82f6", // Blue border on hover
-      },
-    }),
-    placeholder: (provided) => ({
-      ...provided,
-      fontSize: "0.8em",
-      color: "#fffff", // Slate-400 for placeholder
-    }),
-    input: (provided) => ({
-      ...provided,
-      color: "#fffff", // Slate-800 for input text
-    }),
-    option: (provided, state) => ({
-      ...provided,
-      backgroundColor: state.isFocused ? "#d2d2d2" : "", // Light blue bg when focused
-      color: "#000000", // Slate-800 for text
-      padding: "10px 12px",
-      cursor: "pointer",
-      transition: "all 0.2s ease",
-      "&:hover": {
-        backgroundColor: "", // Slightly darker blue on hover
-      },
-    }),
-    menu: (provided) => ({
-      ...provided,
-      borderRadius: "0.5rem",
-      boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
-      marginTop: "4px",
-      zIndex: 10,
-    }),
-    singleValue: (provided) => ({
-      ...provided,
-      color: "#fffff", // Slate-800 for selected value
-    }),
-    dropdownIndicator: (provided) => ({
-      ...provided,
-      color: "#00000", // Slate-500 for dropdown arrow
-    }),
-    indicatorSeparator: () => ({
-      display: "none", // Hide the separator
-    }),
-  };
 
   // Progress indicator
   const renderProgressSteps = () => {
@@ -320,23 +310,43 @@ export default function EnhancedTravelForm() {
           <Search size={18} />
         </div>
         
-        <div className="flex-grow">
-          <GooglePlacesAutocomplete
-            apiKey={API_KEY}
-            selectProps={{
-              value: destination,
-              onChange: (value) => {
-                setDestination(value);
-                setErrors({ ...errors, destination: "" });
-              },
-              placeholder: "Search for a city or landmark...",
-              styles: customStyles,
-              components: {
-                DropdownIndicator: () => null, // Remove the dropdown arrow
-              },
-              isClearable: true,
+        <div className="flex-grow relative">
+          <input
+            type="text"
+            value={destinationInput || destination?.label || ""}
+            onChange={(e) => {
+              const val = e.target.value;
+              setDestinationInput(val);
+              setDestination(val.trim() ? { label: val.trim(), value: { description: val.trim() } } : null);
+              setErrors({ ...errors, destination: "" });
             }}
+            placeholder="Search for a city or landmark (e.g., Kota)..."
+            className="input input-ghost w-full min-h-[3rem] focus:outline-none"
           />
+          {(loadingSuggestions || suggestions.length > 0) && destinationInput.trim().length >= 2 && (
+            <ul className="absolute left-0 right-0 top-full mt-1 z-20 bg-base-100 border border-base-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+              {loadingSuggestions ? (
+                <li className="px-4 py-2 text-sm opacity-70">Searching locations...</li>
+              ) : (
+                suggestions.map((item, idx) => (
+                  <li key={`${item.label}-${idx}`}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDestination(item);
+                        setDestinationInput("");
+                        setSuggestions([]);
+                        setErrors({ ...errors, destination: "" });
+                      }}
+                      className="w-full text-left px-4 py-2.5 text-sm hover:bg-base-200 transition-colors"
+                    >
+                      {item.label}
+                    </button>
+                  </li>
+                ))
+              )}
+            </ul>
+          )}
         </div>
       </div>
       
